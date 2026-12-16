@@ -56,7 +56,7 @@ embed(render, theme::Theme, children...) = Bonito.App() do
                 container.addEventListener("mouseenter", () => $(entered).notify(true))
                 container.addEventListener("mouseleave", () => $(entered).notify(false))
             """;
-            style = "width: 100%; height: 100%;",
+            style = "width: 100%; overflow: hidden; border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 6px;",
         )
     end
 end

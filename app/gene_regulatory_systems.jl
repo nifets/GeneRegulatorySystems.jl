@@ -27,81 +27,13 @@ begin
     using Base64
     using HypertextLiteral
     using PlutoUI
+    using PlutoDashboards
 end
 
 # ╔═╡ 29eb1509-3cea-4c50-9d8e-24bcd8a54bbb
 md"""
 ## Layout
 """
-
-# ╔═╡ 8eb4f0d7-ef76-4ca7-a117-a48685c12667
-dev_toggle = @htl("""
-<label class="notebook-toggle" title="show notebook internals">
-    <span>dev</span>
-    <input type="checkbox" class="pui-switch">
-    <script>
-        const input = currentScript.parentElement.querySelector("input")
-        input.checked = document.body.classList.contains("grs-dev")
-        input.addEventListener("change", () => {
-            document.body.classList.toggle("grs-dev", input.checked)
-            for (const other of document.querySelectorAll(".notebook-toggle input")) {
-                other.checked = input.checked
-            }
-        })
-    </script>
-    <style>
-        .notebook-toggle {
-            display: flex;
-            gap: 0.35rem;
-            opacity: 0.3;
-            font-family: Montserrat, sans-serif;
-            font-size: 0.7rem;
-            cursor: pointer;
-            transition: opacity 120ms ease;
-        }
-
-        .notebook-toggle:hover,
-        .notebook-toggle:has(input:checked) {
-            opacity: 0.8;
-        }
-
-        .notebook-toggle .pui-switch {
-            --width: 2.2em;
-            --height: 1em;
-            appearance: none;
-            width: var(--width);
-            height: var(--height);
-            margin: 0;
-            background: #707070;
-            border-radius: calc(var(--height) / 2);
-            position: relative;
-            cursor: pointer;
-            transition: background 0.3s;
-        }
-
-        .notebook-toggle .pui-switch:checked {
-            background: #4caf50;
-        }
-
-        .notebook-toggle .pui-switch::before {
-            content: "";
-            position: absolute;
-            --inset: .2em;
-            top: var(--inset);
-            left: var(--inset);
-            width: calc(var(--height) - 2 * var(--inset));
-            height: calc(var(--height) - 2 * var(--inset));
-            background: white;
-            border-radius: 50%;
-            transition: transform 0.3s;
-        }
-
-        .notebook-toggle .pui-switch:checked::before {
-            transform: translateX(calc(var(--width) - var(--height)));
-        }
-    </style>
-</label>
-""")
 
 # ╔═╡ 34a8deb2-0db9-456c-ba38-eabc3254ab50
 md"""
@@ -214,155 +146,27 @@ md"""
 ## Styling
 """
 
-# ╔═╡ 6a3d1f28-04bc-4e7a-9c15-8b2f70d6ae41
-hide_notebook_styles = @htl("""
-<style id="grs-hide-notebook">
-    body:not(.grs-dev) {
-        & header#pluto-nav,
-        & #helpbox-wrapper,
-        & footer,
-        & pluto-editor > main > preamble {
-            display: none !important;
-        }
-
-        & pluto-cell:has(.dashboard) {
-            & > pluto-shoulder,
-            & > button.add_cell,
-            & > pluto-trafficlight,
-            & > pluto-input,
-            & > pluto-runarea {
-                display: none !important;
-            }
-        }
-    }
-
-    body:has(.dashboard):not(.grs-dev) {
-        & pluto-cell:not(:has(.dashboard)):not(:has(.grs-splash)):not(:has(pluto-logs-container)) {
-            display: none !important;
-        }
-
-        & pluto-cell:has(pluto-logs-container) > *:not(pluto-logs-container) {
-            display: none;
-        }
-    }
-</style>
-""")
-
 # ╔═╡ 375349c2-33bb-45fb-b412-672c678b93b3
 dashboard_styles = @htl("""
 <style id="grs-dashboard-styles">
-    body:not(.grs-dev) {
-        & pluto-notebook {
-            display: grid;
-            grid-template-columns:
-                max-content minmax(0, 1fr) minmax(0, calc((100% - 2rem) * 2 / 3));
-            grid-template-areas:
-                "header          header   header"
-                "schedule-header progress network-header"
-                "left            left     network-header"
-                "left            left     network"
-                "left            left     trajectory";
-            grid-template-rows: auto auto auto auto 1fr;
-            align-items: start;
-            gap: 1rem;
-            max-width: none;
-            width: 100%;
-            margin: 0;
-            padding: 0 1.5rem 2rem;
-            box-sizing: border-box;
-        }
-
-        & pluto-editor > main {
-            max-width: none;
-            width: 100%;
-            margin: 0;
-            padding: 0;
-            align-self: stretch;
-        }
-
-        & pluto-cell:has(.dashboard) {
-            margin: 0;
-            min-height: 0;
-            min-width: 0;
-        }
-    }
-
-    @media (max-width: 900px) {
-        body:not(.grs-dev) pluto-notebook {
-            grid-template-columns: minmax(0, 1fr);
-            grid-template-areas:
-                "header" "schedule-header" "progress"
-                "network-header" "network" "trajectory" "left";
-        }
-    }
-
-    pluto-cell:has(.area-header) { grid-area: header; }
-    pluto-cell:has(.area-left) { grid-area: left; }
-    pluto-cell:has(.area-schedule-header) { grid-area: schedule-header; }
-    pluto-cell:has(.area-network-header) { grid-area: network-header; }
-    pluto-cell:has(.area-network) { grid-area: network; }
-    pluto-cell:has(.area-trajectory) { grid-area: trajectory; }
-
     pluto-cell:has(pluto-logs-container) {
-        grid-area: progress;
         padding: 0;
         margin-top: 0;
         min-height: 0;
 
-        & > pluto-output {
-            padding: 0 10px;
-        }
-
-        & pluto-logs-container:not(:empty) {
-            background: none;
-            padding: 0;
-            margin: 0 1.3rem 0 0;
-        }
-
-        & pluto-log-dot-positioner {
-            background: none;
-            margin: 0;
-        }
-
-        & pluto-log-dot-positioner:not(.Progress) {
-            display: none;
-        }
-
-        & pluto-log-dot {
-            padding: 0;
-        }
-
-        & pluto-log-icon {
-            display: none;
-        }
+        & > pluto-output { padding: 0 10px; }
+        & pluto-logs-container:not(:empty) { background: none; padding: 0; margin: 0 1.3rem 0 0; }
+        & pluto-log-dot-positioner { background: none; margin: 0; }
+        & pluto-log-dot-positioner:not(.Progress), & pluto-log-icon { display: none; }
+        & pluto-log-dot { padding: 0; }
 
         & pluto-progress-name {
+            order: 1;
+            padding-left: 0.5rem;
             font-family: Montserrat, sans-serif;
             font-size: 0.75rem;
             opacity: 0.5;
             white-space: nowrap;
-            order: 1;
-            padding: 0 0 0 0.5rem;
-        }
-
-        &.queued pluto-progress-name {
-            visibility: hidden;
-        }
-
-        &.queued pluto-progress-bar {
-            background-size: 0% 100% !important;
-            color: transparent;
-            position: relative;
-        }
-
-        &.queued pluto-progress-bar::before {
-            content: "0%";
-            color: var(--pluto-output-color, currentColor);
-            position: absolute;
-            inset: 0;
-            padding: inherit;
-            display: grid;
-            align-items: center;
         }
 
         & pluto-progress-bar-container {
@@ -370,61 +174,34 @@ dashboard_styles = @htl("""
             outline: 1px solid color-mix(in srgb, currentColor 15%, transparent);
             outline-offset: -1px;
         }
-    }
 
-    .dashboard {
-        display: grid;
-        gap: 0.75rem;
-        min-width: 0;
-        font-family: Montserrat, sans-serif;
-    }
+        &.queued pluto-progress-name { visibility: hidden; }
 
-    .dashboard-option {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        font-family: Montserrat, sans-serif;
-        font-size: 0.8rem;
-        font-weight: 300;
+        &.queued pluto-progress-bar {
+            position: relative;
+            color: transparent;
+            background-size: 0% 100% !important;
 
-        & select,
-        & input,
-        & option {
-            font-family: Montserrat, sans-serif;
+            &::before {
+                content: "0%";
+                position: absolute;
+                inset: 0;
+                display: grid;
+                align-items: center;
+                padding: inherit;
+                color: var(--pluto-output-color, currentColor);
+            }
         }
-
-        & select,
-        & input {
-            font-size: 0.7rem;
-        }
-
     }
-
-    .area-schedule-header .dashboard-header {
-        flex-wrap: nowrap;
-    }
-
-    .area-schedule-header .dashboard-option select {
-        min-width: 0;
-        max-width: 8rem;
-        text-overflow: ellipsis;
-    }
-
 
     .dashboard-header {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 1rem;
-    }
+        font-family: Montserrat, sans-serif;
 
-    .dashboard-header.stacked {
-        align-items: flex-start;
-    }
-
-    .dashboard-option.stacked {
-        flex-direction: column;
-        align-items: flex-start;
+        &.stacked { align-items: flex-start; }
     }
 
     .dashboard-controls {
@@ -433,54 +210,51 @@ dashboard_styles = @htl("""
         gap: 0.35rem;
     }
 
+    .dashboard-option {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.8rem;
+        font-weight: 300;
+
+        & :is(select, input) { font-family: inherit; font-size: 0.7rem; }
+        &.stacked { flex-direction: column; align-items: flex-start; }
+    }
+
+    .schedule-header {
+        flex-wrap: nowrap;
+
+        & select { min-width: 0; max-width: 8rem; text-overflow: ellipsis; }
+    }
+
     .network-provenance {
         margin-left: auto;
         text-align: right;
         font-size: 0.7rem;
-        opacity: 0.6;
         line-height: 1.3;
+        opacity: 0.6;
     }
-
-    .panel {
-        box-sizing: border-box;
-        width: 100%;
-        min-width: 0;
-        overflow: hidden;
-        clip-path: inset(0 round 6px);
-        border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
-        border-radius: 6px;
-
-        & > * {
-            width: 100% !important;
-            height: 100% !important;
-            max-width: 100% !important;
-        }
-    }
-
-
 
     .schedule-panel {
         display: flex;
         flex-direction: column;
+        gap: 0.5rem;
         min-width: 0;
         min-height: 0;
-        gap: 0.5rem;
     }
 
     .schedule-error {
         max-height: 4rem;
         overflow: auto;
         padding: 0.6rem 0.75rem;
+        font-size: 0.7rem;
+        white-space: pre-wrap;
         color: #ffb4ab;
         background: rgba(255, 80, 80, 0.12);
         border: 1px solid rgba(255, 100, 100, 0.35);
         border-radius: 6px;
-        font-size: 0.7rem;
-        white-space: pre-wrap;
-    }
 
-    .schedule-error:empty {
-        display: none;
+        &:empty { display: none; }
     }
 </style>
 """)
@@ -542,7 +316,6 @@ begin
         docs <span class="external-link">↗</span>
     </a>
     $(reload_control)
-    $(dev_toggle)
 </header>
 
 <style>
@@ -603,23 +376,68 @@ begin
 """);
 end;
 
+# ╔═╡ 2b6e0f41-8d59-4033-a4e7-19f5b308620d
+# ╠═╡ [dashboard]
+# ╠═╡ w = 24
+# ╠═╡ y = 0
+# ╠═╡ code = false
+# ╠═╡ x = 0
+app_header
+
 # ╔═╡ 0187c445-f7a0-4eae-b55d-2bd955df2c2c
 begin
     logo_data = "data:image/png;base64," *
         base64encode(read(joinpath(@__DIR__, "assets", "logo.png")))
 
-    splash_screen = @htl("""
-<div class="grs-splash-dev">$(dev_toggle)</div>
-<div class="grs-splash">
-    <div class="grs-splash-content">
-        <div class="grs-splash-title">Gene Regulatory Systems</div>
-        <div class="grs-splash-logo">
-            <img src=$(logo_data)>
-        </div>
-        <div class="grs-splash-loading">loading</div>
-    </div>
+    grs_loading_overlay = @htl("""
+<div class="grs-loading">
+    <div class="grs-loading-title">Gene Regulatory Systems</div>
+    <div class="grs-loading-logo"><img src=$(logo_data)></div>
+    <div class="grs-loading-label">loading</div>
 </div>
 
+<style>
+    .grs-loading {
+        display: grid;
+        justify-items: center;
+        gap: 1.5rem;
+        padding: 2.5rem 3rem;
+        font-family: Montserrat, sans-serif;
+    }
+    .grs-loading-title { font-size: 1.5rem; }
+    .grs-loading-logo { filter: drop-shadow(-4.2px 6px 6px rgba(150, 150, 150, 0.3)); }
+    .grs-loading-logo img {
+        display: block;
+        width: 120px;
+        animation: grs-spin 2s linear infinite;
+    }
+    .grs-loading-logo:hover img { animation-duration: 1s; }
+    .grs-loading-label { font-size: 0.8rem; }
+    .grs-loading-label::after {
+        content: "";
+        display: inline-block;
+        width: 1.5em;
+        text-align: left;
+        animation: grs-dots 2s steps(1, end) infinite;
+    }
+    @keyframes grs-spin {
+        0%   { transform: rotate(0); }
+        80%  { transform: rotate(2turn); }
+        100% { transform: rotate(2turn); }
+    }
+    @keyframes grs-dots {
+        0%   { content: "."; }
+        27%  { content: ".."; }
+        54%  { content: "..."; }
+        80%  { content: ""; }
+        100% { content: ""; }
+    }
+</style>
+""");
+end
+
+# ╔═╡ fe146895-1c44-4a78-9a79-8ef5393524a2
+page_identity = @htl("""
 <script>
     let icon = document.head.querySelector('link[rel~="icon"]')
 
@@ -632,122 +450,15 @@ begin
     icon.type = "image/png"
     icon.href = $(logo_data)
     document.title = "Gene Regulatory Systems"
-
-    let started = false
-
-    const check = () => {
-        if (document.querySelector("pluto-cell.running, pluto-cell.queued")) {
-            started = true
-        } else if (started) {
-            document.body.classList.add("grs-ready")
-            observer.disconnect()
-        }
-    }
-
-    const observer = new MutationObserver(check)
-    observer.observe(document.body, {
-        subtree: true,
-        childList: true,
-        attributes: true,
-        attributeFilter: ["class"],
-    })
-    check()
-
-    invalidation.then(() => observer.disconnect())
 </script>
-
-<style>
-    body:not(.grs-ready):not(.grs-dev) pluto-cell {
-        visibility: hidden !important;
-    }
-
-    body:not(.grs-ready):not(.grs-dev) loading-bar {
-        z-index: 100000;
-    }
-
-    .grs-splash-dev {
-        visibility: visible;
-        position: fixed;
-        top: 1rem;
-        right: 1rem;
-        z-index: 100000;
-    }
-
-    .grs-splash {
-        visibility: visible;
-        position: fixed;
-        inset: 0;
-        z-index: 99999;
-        display: grid;
-        place-items: center;
-        background: var(--main-bg-color);
-    }
-
-    .grs-splash-content {
-        display: grid;
-        justify-items: center;
-        gap: 1.5rem;
-        padding: 2.5rem 3rem;
-        border-radius: 1rem;
-        background: var(--main-bg-color);
-    }
-
-    .grs-splash-title {
-        font-size: 1.5rem;
-        font-family: Montserrat, sans-serif;
-    }
-
-    .grs-splash-logo {
-        filter: drop-shadow(-4.2px 6px 6px rgba(150, 150, 150, 0.3));
-    }
-
-    .grs-splash-logo img {
-        display: block;
-        width: 120px;
-        animation: grs-spin 2s linear infinite;
-    }
-
-    .grs-splash-logo:hover img {
-        animation-duration: 1s;
-    }
-
-    .grs-splash-loading {
-        font-size: 0.8rem;
-        font-family: Montserrat, sans-serif;
-    }
-
-    body.grs-dev .grs-splash,
-    body.grs-ready pluto-cell:has(.grs-splash) {
-        display: none;
-    }
-
-    @keyframes grs-spin {
-        0%   { transform: rotate(0); }
-        80%  { transform: rotate(2turn); }
-        100% { transform: rotate(2turn); }
-    }
-    .grs-splash-loading::after {
-        content: "";
-        display: inline-block;
-        width: 1.5em;
-        text-align: left;
-        animation: grs-dots 2s steps(1, end) infinite;
-    }
-
-    @keyframes grs-dots {
-        0%   { content: "."; }
-        27%  { content: ".."; }
-        54%  { content: "..."; }
-        80%  { content: ""; }
-        100% { content: ""; }
-    }
-</style>
 """)
-end
+
+# ╔═╡ 8cbd9e5f-0d4f-4d25-b8b7-963a72e21c31
+dashboard = Dashboard(view = :dashboard, loading_overlay = grs_loading_overlay, float = false, column = 24)
 
 # ╔═╡ 12e75652-a3fd-11f1-9335-a986ee44237f
 begin
-    splash_screen
+    dashboard
     reload_count
 
     using Revise
@@ -767,25 +478,6 @@ begin
     WGLMakie.activate!()
     using GRSApp: Trajectories, PageState, JSONEditor, DarkMode
 end;
-
-# ╔═╡ 032084a8-991a-4eeb-a5e9-78110b2b7cbe
-dashboard_panel(child; height=nothing) = isnothing(child) ? nothing : Layout.DOMElement(
-        tag="div",
-        attributes=isnothing(height) ?
-            Dict("class" => "panel") :
-            Dict("class" => "panel", "style" => "height: $(height)px;"),
-        children=[child],
-    )
-
-# ╔═╡ 116c3c09-d5b1-4c86-8c08-c470df26099b
-dashboard_area(name, children...) = Layout.DOMElement(
-        tag="div",
-        attributes=Dict("key" => name, "class" => "dashboard area-$(name)"),
-        children=collect(Iterators.filter(!isnothing, children)),
-    )
-
-# ╔═╡ 2b6e0f41-8d59-4033-a4e7-19f5b308620d
-dashboard_area("header", app_header)
 
 # ╔═╡ a2866674-5e4e-4738-b18e-90d122d2d161
 schedule_options = let
@@ -830,7 +522,7 @@ $(@bind selected_schedule PlutoUI.Select([
 
 # ╔═╡ 7abbbe81-3d0b-4d94-a69f-32c66514687f
 schedule_header = @htl("""
-<div class="dashboard-header">
+<div class="dashboard-header schedule-header">
 <label class="dashboard-option">
     <span>schedule:</span>
     $(schedule_control)
@@ -843,7 +535,12 @@ schedule_header = @htl("""
 """);
 
 # ╔═╡ b4f7c2d9-1e58-4a63-9c07-8d5e21f4a3b6
-dashboard_area("schedule-header", schedule_header)
+# ╠═╡ [dashboard]
+# ╠═╡ w = 5
+# ╠═╡ y = 3
+# ╠═╡ code = false
+# ╠═╡ x = 0
+schedule_header
 
 # ╔═╡ 8392f056-369c-45fb-9c00-719172e82616
 schedule_editor = @bind schedule_json JSONEditor(read(selected_schedule, String); height="800px");
@@ -919,6 +616,14 @@ schedule_panel = Layout.DOMElement(
 			schedule_feedback
 		]
 );
+
+# ╔═╡ 3c7f1052-9e6a-4144-b5f8-2a06c419731e
+# ╠═╡ [dashboard]
+# ╠═╡ w = 8
+# ╠═╡ y = 5
+# ╠═╡ code = false
+# ╠═╡ x = 0
+schedule_panel
 
 # ╔═╡ e2b7f4a3-8c15-4d67-9e02-5fa31c7b8d46
 total_duration = isnothing(schedule!) ? 0.0 : let total = Ref(0.0)
@@ -1001,10 +706,12 @@ gene_selection = PageState.Shared("genes")
 network_view = PageState.sync(gene_selection, Bonito.App(cytoscape_graph));
 
 # ╔═╡ 769e4fd2-71c3-418b-8838-0c8658dad724
-dashboard_area(
-    "network",
-    dashboard_panel(network_view; height=600),
-)
+# ╠═╡ [dashboard]
+# ╠═╡ w = 16
+# ╠═╡ y = 10
+# ╠═╡ code = false
+# ╠═╡ x = 8
+network_view
 
 # ╔═╡ d1907f4c-3b26-4e85-9a70-52c8f31be6d4
 gene_selection_bridge = @bind selected_gene_names PageState.bridge(gene_selection)
@@ -1020,6 +727,11 @@ visible_genes = isempty(selected_genes) ? string.(network.groups) : selected_gen
 trajectory_genes_control = PageState.picker(gene_selection, string.(network.groups))
 
 # ╔═╡ a8d4dcb7-33b0-44ef-8736-8cce40bd6eb7
+# ╠═╡ [dashboard]
+# ╠═╡ w = 3
+# ╠═╡ y = 3
+# ╠═╡ code = false
+# ╠═╡ x = 5
 simulation = let
     sink = Trajectories.Sink()
     error = nothing
@@ -1045,7 +757,7 @@ simulation = let
     end
 
     (; sink, error, calls = calls[], fractions, elapsed = (time_ns() - started) / 1e9)
-end
+end;
 
 # ╔═╡ fc7d5237-870d-4549-9b95-d6eb7d508203
 path_options = let
@@ -1125,10 +837,12 @@ network_header = @htl("""
 """);
 
 # ╔═╡ 4d802163-af7b-4255-a6a9-3b17d52a842f
-dashboard_area(
-    "network-header",
-    network_header
-)
+# ╠═╡ [dashboard]
+# ╠═╡ w = 16
+# ╠═╡ y = 4
+# ╠═╡ code = false
+# ╠═╡ x = 8
+network_header
 
 # ╔═╡ 8d2f6a39-1c4e-4b7a-9e05-6a3c8f2d1b74
 instant_marks = show_instants ?
@@ -1187,6 +901,14 @@ phase_header = !(run_simulation && analysis == "phase") ? nothing : @htl("""
 </div>
 """);
 
+# ╔═╡ c6954cd7-7704-4073-878a-f16043918806
+# ╠═╡ [dashboard]
+# ╠═╡ w = 8
+# ╠═╡ y = 38
+# ╠═╡ code = false
+# ╠═╡ x = 0
+phase_header
+
 # ╔═╡ 5a2d84f7-1c39-4b68-8e70-9f3a52c1d704
 distribution_samples = if run_simulation && analysis == "distribution"
     Trajectories.counts(
@@ -1214,6 +936,14 @@ distribution_header = isnothing(distribution_samples) ? nothing : @htl("""
     </span>
 </div>
 """);
+
+# ╔═╡ 9ecec0cf-af19-4b3a-9c69-60aa73b68692
+# ╠═╡ [dashboard]
+# ╠═╡ w = 8
+# ╠═╡ y = 42
+# ╠═╡ code = false
+# ╠═╡ x = 0
+distribution_header
 
 # ╔═╡ 8c40e91b-6f25-4d3a-97b1-4e08d5a2f637
 distribution_reference =
@@ -1244,6 +974,14 @@ distribution_view =
                 )
         end
     end
+
+# ╔═╡ 34454811-0bd4-459b-b4d6-f55b6487bb04
+# ╠═╡ [dashboard]
+# ╠═╡ w = 8
+# ╠═╡ y = 44
+# ╠═╡ code = false
+# ╠═╡ x = 0
+distribution_view
 
 # ╔═╡ 7ef1651a-2d1f-4200-b5d5-3a95819aed9a
 hovered_branch = Bonito.Observable{Union{Nothing, String}}(nothing)
@@ -1287,6 +1025,14 @@ trajectory_view = if run_simulation
         )
     end
 end;
+
+# ╔═╡ 3eb5620f-c9ce-44fe-98fe-1bd7fae3f87d
+# ╠═╡ [dashboard]
+# ╠═╡ w = 16
+# ╠═╡ y = 41
+# ╠═╡ code = false
+# ╠═╡ x = 8
+trajectory_view
 
 # ╔═╡ b81a8c99-9653-4288-846a-f56c873698cc
 trajectory_header = isnothing(trajectory_view) ? nothing : @htl("""
@@ -1337,11 +1083,12 @@ trajectory_header = isnothing(trajectory_view) ? nothing : @htl("""
 """);
 
 # ╔═╡ 5e913274-b08c-4366-b7ba-4c28e63b953a
-dashboard_area(
-    "trajectory",
-    trajectory_header,
-    dashboard_panel(trajectory_view; height=180 * max(1, length(selected_tracks))),
-)
+# ╠═╡ [dashboard]
+# ╠═╡ w = 16
+# ╠═╡ y = 40
+# ╠═╡ code = false
+# ╠═╡ x = 8
+trajectory_header
 
 # ╔═╡ b8a9bd86-5abc-48ed-87f5-534fe604bfb3
 phase_view = if !isnothing(phase_projection)
@@ -1351,29 +1098,29 @@ phase_view = if !isnothing(phase_projection)
     end
 end
 
-# ╔═╡ 3c7f1052-9e6a-4144-b5f8-2a06c419731e
-dashboard_area(
-    "left",
-    schedule_panel,
-    phase_header,
-    dashboard_panel(phase_view; height=450),
-    distribution_header,
-    dashboard_panel(distribution_view; height=450),
-)
+# ╔═╡ d3050dcf-6528-4a53-a61a-be78de90a643
+# ╠═╡ [dashboard]
+# ╠═╡ w = 8
+# ╠═╡ y = 40
+# ╠═╡ code = false
+# ╠═╡ x = 0
+phase_view
 
 # ╔═╡ Cell order:
 # ╠═2b6e0f41-8d59-4033-a4e7-19f5b308620d
 # ╟─29eb1509-3cea-4c50-9d8e-24bcd8a54bbb
 # ╠═b4f7c2d9-1e58-4a63-9c07-8d5e21f4a3b6
-# ╠═032084a8-991a-4eeb-a5e9-78110b2b7cbe
-# ╠═116c3c09-d5b1-4c86-8c08-c470df26099b
 # ╠═3c7f1052-9e6a-4144-b5f8-2a06c419731e
+# ╠═c6954cd7-7704-4073-878a-f16043918806
+# ╠═d3050dcf-6528-4a53-a61a-be78de90a643
+# ╠═9ecec0cf-af19-4b3a-9c69-60aa73b68692
+# ╠═34454811-0bd4-459b-b4d6-f55b6487bb04
 # ╠═b7e4c1a0-5d92-4f3e-8a61-2c9f0d7b4e83
 # ╠═c8f5d2b1-6ea3-4045-9b72-3da10e8c5f94
 # ╠═4d802163-af7b-4255-a6a9-3b17d52a842f
 # ╠═769e4fd2-71c3-418b-8838-0c8658dad724
 # ╠═5e913274-b08c-4366-b7ba-4c28e63b953a
-# ╠═8eb4f0d7-ef76-4ca7-a117-a48685c12667
+# ╠═3eb5620f-c9ce-44fe-98fe-1bd7fae3f87d
 # ╟─34a8deb2-0db9-456c-ba38-eabc3254ab50
 # ╠═40d24905-5708-4580-9ae5-71e1c1de01a9
 # ╠═12e75652-a3fd-11f1-9335-a986ee44237f
@@ -1446,7 +1193,6 @@ dashboard_area(
 # ╠═2e79f5a8-b013-4c96-85d2-7a1fc6039e48
 # ╠═9b1c47e3-5a82-4f07-b3e6-08d27f4a5169
 # ╟─35e4e15a-e1f7-42c1-8ded-5714234811c6
-# ╠═6a3d1f28-04bc-4e7a-9c15-8b2f70d6ae41
 # ╠═a4bcea34-2ee9-48ee-bf1a-6d1fd6256c91
 # ╠═375349c2-33bb-45fb-b412-672c678b93b3
 # ╠═4a29ccba-5cdc-47e1-953c-5eee6d1edbe7
@@ -1455,3 +1201,5 @@ dashboard_area(
 # ╠═fca91735-9e3a-4f6d-a6a0-9d3dd0f3d9be
 # ╠═b3f27a51-6c84-4d19-9f52-8e1c47a0d6b2
 # ╠═0187c445-f7a0-4eae-b55d-2bd955df2c2c
+# ╠═fe146895-1c44-4a78-9a79-8ef5393524a2
+# ╠═8cbd9e5f-0d4f-4d25-b8b7-963a72e21c31

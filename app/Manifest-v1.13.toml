@@ -2,7 +2,7 @@
 
 julia_version = "1.13.3"
 manifest_format = "2.1"
-project_hash = "3fd21f2b38bdbb93b32fe767f6c0bcc211e59515"
+project_hash = "d19b73350c15a360e0281ef9d8719ee9a6ebe862"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -1153,7 +1153,7 @@ uuid = "46192b85-c4d5-4398-a991-12ede77f4527"
 version = "0.2.2"
 
 [[deps.GRSApp]]
-deps = ["Bonito", "Colors", "CytoscapeJS", "GeneRegulatorySystems", "HypertextLiteral", "JSON", "JumpProcesses", "MultivariateStats", "Pluto", "PlutoUI", "PrecompileTools", "ProgressLogging", "Statistics", "UMAP", "WGLMakie"]
+deps = ["Bonito", "Colors", "CytoscapeJS", "GeneRegulatorySystems", "HypertextLiteral", "JSON", "JumpProcesses", "MultivariateStats", "Pluto", "PlutoDashboards", "PlutoUI", "PrecompileTools", "ProgressLogging", "Statistics", "UMAP", "WGLMakie"]
 path = "."
 uuid = "19d5d08a-5b12-4f99-bb71-1d083a09f15c"
 version = "0.1.0"
@@ -1170,10 +1170,14 @@ deps = ["Catalyst", "Colors", "DataStructures", "Distributions", "JSON", "JumpPr
 path = ".."
 uuid = "321a2579-640d-4198-9790-c715c19becf3"
 version = "0.5.0"
-weakdeps = ["CytoscapeJS"]
 
     [deps.GeneRegulatorySystems.extensions]
     CytoscapeJSExt = "CytoscapeJS"
+    PEtabExt = "PEtab"
+
+    [deps.GeneRegulatorySystems.weakdeps]
+    CytoscapeJS = "5d7a634b-b62e-4929-ba77-69c999086e42"
+    PEtab = "48d54b35-e43e-4a66-a5a1-dde6b987cf69"
 
 [[deps.GeometryBasics]]
 deps = ["EarCut_jll", "LinearAlgebra", "PrecompileTools", "Random", "StaticArrays"]
@@ -2362,6 +2366,14 @@ repo-rev = "6a4e77781463513f40f1a84c90924021cd461ce0"
 repo-url = "https://github.com/nifets/Pluto.jl"
 uuid = "c3e4b0f8-55cb-11ea-2926-15256bba5781"
 version = "1.1.0"
+
+[[deps.PlutoDashboards]]
+deps = ["HypertextLiteral"]
+git-tree-sha1 = "34c903406193663f58a7634f2cb0847a54bad16d"
+repo-rev = "87bd13f39a6d8b6640b9145c838483e488dcb655"
+repo-url = "https://github.com/nifets/PlutoDashboards.jl"
+uuid = "b5a14dcd-ae21-4d49-afe3-3e3884d7a4da"
+version = "0.1.0"
 
 [[deps.PlutoDependencyExplorer]]
 deps = ["ExpressionExplorer", "InteractiveUtils", "Markdown"]
