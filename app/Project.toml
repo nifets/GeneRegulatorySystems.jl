@@ -23,7 +23,7 @@ WGLMakie = "276b4fcb-3e11-5398-bf8b-a0c2d153d008"
 [sources]
 GeneRegulatorySystems = {path = ".."}
 JumpProcesses = {rev = "cb8b9a0914eb319c91d74ceb9d6d02a9d01632c7", url = "https://github.com/nifets/JumpProcesses.jl"}
-Pluto = {rev = "6a4e77781463513f40f1a84c90924021cd461ce0", url = "https://github.com/nifets/Pluto.jl"}
+Pluto = {rev = "dcdd20181ff7cacd4d2efd541ba0283b0ba4262a", url = "https://github.com/nifets/Pluto.jl"}
 PlutoDashboards = {rev = "87bd13f39a6d8b6640b9145c838483e488dcb655", url = "https://github.com/nifets/PlutoDashboards.jl"}
 
 [compat]

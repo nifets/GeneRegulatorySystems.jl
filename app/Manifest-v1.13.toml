@@ -2,7 +2,7 @@
 
 julia_version = "1.13.3"
 manifest_format = "2.1"
-project_hash = "d19b73350c15a360e0281ef9d8719ee9a6ebe862"
+project_hash = "c7bfbd868ed20d58e67d5dbcd3b037f67bb76c9a"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -2361,11 +2361,11 @@ version = "1.5.1"
 
 [[deps.Pluto]]
 deps = ["Base64", "Configurations", "Dates", "Downloads", "ExpressionExplorer", "FileWatching", "GracefulPkg", "HTTP", "HypertextLiteral", "InteractiveUtils", "LRUCache", "Logging", "LoggingExtras", "MIMEs", "Malt", "Markdown", "MsgPack", "Pkg", "PlutoDependencyExplorer", "PrecompileSignatures", "PrecompileTools", "REPL", "Random", "RegistryInstances", "RelocatableFolders", "SHA", "Scratch", "Sockets", "TOML", "Tables", "URIs", "UUIDs"]
-git-tree-sha1 = "4952545baae96302a8b843cc012a061175c7cfdc"
-repo-rev = "6a4e77781463513f40f1a84c90924021cd461ce0"
+git-tree-sha1 = "eab6eb1c5fb675e2d05d327a890b94c0a6dbc85a"
+repo-rev = "dcdd20181ff7cacd4d2efd541ba0283b0ba4262a"
 repo-url = "https://github.com/nifets/Pluto.jl"
 uuid = "c3e4b0f8-55cb-11ea-2926-15256bba5781"
-version = "1.1.0"
+version = "1.1.1"
 
 [[deps.PlutoDashboards]]
 deps = ["HypertextLiteral"]
