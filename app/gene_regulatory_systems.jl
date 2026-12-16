@@ -1,5 +1,5 @@
 ### A Pluto.jl notebook ###
-# v1.1.0
+# v1.0.4
 
 #> [frontmatter]
 #> title = "Gene Regulatory Systems"
@@ -33,6 +33,9 @@ end
 md"""
 ## Layout
 """
+
+# ╔═╡ 545c07b0-18ab-4425-90f2-ef1d6d8545c1
+handled_saves = Ref(0)
 
 # ╔═╡ 8eb4f0d7-ef76-4ca7-a117-a48685c12667
 dev_toggle = @htl("""
@@ -120,6 +123,53 @@ schedule_dir = let
     dir
 end;
 
+# ╔═╡ d4a916c8-7b52-49f6-a8e3-1c06d5b74f29
+schedule_control = @htl("""
+<span>
+$(@bind selected_schedule PlutoUI.Select([
+    schedule_options.examples; schedule_options.user
+]))
+<script>
+    const select = currentScript.parentElement.querySelector("select")
+    const split = $(length(schedule_options.examples))
+    const options = Array.from(select.options)
+    const chosen = select.value
+
+    const group = (label, members) => {
+        if (!members.length) return
+        const holder = document.createElement("optgroup")
+        holder.label = label
+        members.forEach(option => holder.appendChild(option))
+        select.appendChild(holder)
+    }
+
+    group("examples", options.slice(0, split))
+    group("user", options.slice(split))
+    select.value = chosen
+</script>
+</span>
+""");
+
+
+# ╔═╡ 7abbbe81-3d0b-4d94-a69f-32c66514687f
+schedule_header = @htl("""
+<div class="dashboard-header">
+<label class="dashboard-option">
+    <span>schedule:</span>
+    $(schedule_control)
+</label>
+<label class="dashboard-option">
+    <span>simulate:</span>
+    $(@bind run_simulation PlutoUI.Switch(default=false))
+</label>
+</div>
+""");
+
+# ╔═╡ cdbda6eb-b5b9-4e9e-bac0-f334c19ae28e
+schedule_feedback = @htl("""
+<div class="schedule-error">$(something(schedule_error, ""))</div>
+""")
+
 # ╔═╡ 16d523e4-ebec-4d6e-b5e1-7aaf949ec5fc
 md"""
 ### Network
@@ -127,6 +177,23 @@ md"""
 
 # ╔═╡ 6c1e4b90-2a77-4d3e-9f58-31b0c7ea52d4
 shared_species_control = @bind show_shared_species PlutoUI.Switch(default=false);
+
+# ╔═╡ 0d5a9f31-8e46-4c02-b7d1-9a2f6c48e713
+network_header = @htl("""
+<div class="dashboard-header stacked">
+    <div class="dashboard-controls">
+        <label class="dashboard-option">
+            <span>model:</span>
+            $(model_control)
+        </label>
+        <label class="dashboard-option">
+            <span>shared species:</span>
+            $(shared_species_control)
+        </label>
+    </div>
+    $(network_description)
+</div>
+""");
 
 # ╔═╡ 15a55d66-4dfe-45a1-894b-d83f65b38904
 hover_listener = Ref{Any}(nothing)
@@ -204,6 +271,31 @@ phase_coloring_control = @bind phase_coloring PlutoUI.Select(
     default=:genes,
 );
 
+# ╔═╡ 7f2b6c14-8a03-4d51-9e27-3b5c0a8f61d9
+phase_header = !(run_simulation && analysis == "phase") ? nothing : @htl("""
+<div class="dashboard-header">
+    <label class="dashboard-option">
+        <span>track:</span>
+        $(analysis_track_control)
+    </label>
+
+    <label class="dashboard-option">
+        $(phase_components_control)
+    </label>
+
+    <label class="dashboard-option">
+        <span>colour:</span>
+        $(phase_coloring_control)
+    </label>
+
+    $(isnothing(phase_projection) ? nothing : @htl("""
+    <span style="opacity: 0.5; font-size: 0.75rem;">
+        $(string(phase_projection.method))
+    </span>
+    """))
+</div>
+""");
+
 # ╔═╡ cb485959-3fa7-412f-9a5a-0ffe40ad3605
 md"""
 ### Distributions
@@ -247,6 +339,93 @@ hide_notebook_styles = @htl("""
     }
 </style>
 """)
+
+# ╔═╡ 4471a68f-4d1e-4e77-862a-e5791c7d0ec8
+save_control = @htl("""
+<span class="grs-reload" title="save figures as SVG">
+$(@bind save_count PlutoUI.CounterButton("save"))
+</span>
+""");
+
+# ╔═╡ a4bcea34-2ee9-48ee-bf1a-6d1fd6256c91
+begin
+    docs_url = get(ENV, "GRS_DOCS_URL", "http://localhost:8001")
+    app_header = @htl("""
+<header class="grs-header">
+    <div class="logo-wrapper">
+        <a href="/" title="Pluto home">
+            $(PlutoUI.LocalResource(joinpath(@__DIR__, "assets", "logo.png")))
+        </a>
+    </div>
+
+    <div>
+        <div class="grs-title">Gene Regulatory Systems</div>
+    </div>
+    <a class="docs-link" href="$(docs_url)" target="_blank">
+        docs <span class="external-link">↗</span>
+    </a>
+    $(save_control)
+    $(reload_control)
+    $(dev_toggle)
+</header>
+
+<style>
+    .grs-header {
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        width: 100%;
+        height: 60px;
+        padding: 0 1rem;
+        border-bottom: 1px solid color-mix(
+            in srgb,
+            currentColor 15%,
+            transparent
+        );
+        font-family: Montserrat, sans-serif;
+    }
+    .logo-wrapper {
+        filter: drop-shadow(-1.4px 2px 2px rgba(150, 150, 150, 0.3));
+    }
+    .logo-wrapper a {
+        display: block;
+        line-height: 0;
+    }
+    .logo-wrapper img {
+        width: 40px;
+        height: 40px;
+        object-fit: contain;
+    }
+    @keyframes grs-logo-spin {
+        to {
+            transform: rotate(-360deg);
+        }
+    }
+
+    .logo-wrapper:hover img {
+        animation: grs-logo-spin 0.6s ease-in-out;
+    }
+
+    pluto-editor:has(pluto-cell.running, pluto-cell.queued)
+        .grs-header img {
+        animation: grs-logo-spin 0.3s linear infinite;
+    }
+
+    .grs-title {
+        font-size: 1.15rem;
+        font-weight: 400;
+        line-height: 1.2;
+    }
+
+    .docs-link {
+        margin-left: auto;
+        color: inherit;
+        transition: opacity 120ms ease;
+    }
+</style>
+""");
+end;
 
 # ╔═╡ 375349c2-33bb-45fb-b412-672c678b93b3
 dashboard_styles = @htl("""
@@ -524,85 +703,6 @@ $(@bind reload_count PlutoUI.CounterButton("↻"))
 </span>
 """);
 
-# ╔═╡ a4bcea34-2ee9-48ee-bf1a-6d1fd6256c91
-begin
-    docs_url = get(ENV, "GRS_DOCS_URL", "http://localhost:8001")
-    app_header = @htl("""
-<header class="grs-header">
-    <div class="logo-wrapper">
-        <a href="/" title="Pluto home">
-            $(PlutoUI.LocalResource(joinpath(@__DIR__, "assets", "logo.png")))
-        </a>
-    </div>
-
-    <div>
-        <div class="grs-title">Gene Regulatory Systems</div>
-    </div>
-    <a class="docs-link" href="$(docs_url)" target="_blank">
-        docs <span class="external-link">↗</span>
-    </a>
-    $(reload_control)
-    $(dev_toggle)
-</header>
-
-<style>
-    .grs-header {
-        box-sizing: border-box;
-        display: flex;
-        align-items: center;
-        gap: 0.85rem;
-        width: 100%;
-        height: 60px;
-        padding: 0 1rem;
-        border-bottom: 1px solid color-mix(
-            in srgb,
-            currentColor 15%,
-            transparent
-        );
-        font-family: Montserrat, sans-serif;
-    }
-    .logo-wrapper {
-        filter: drop-shadow(-1.4px 2px 2px rgba(150, 150, 150, 0.3));
-    }
-    .logo-wrapper a {
-        display: block;
-        line-height: 0;
-    }
-    .logo-wrapper img {
-        width: 40px;
-        height: 40px;
-        object-fit: contain;
-    }
-    @keyframes grs-logo-spin {
-        to {
-            transform: rotate(-360deg);
-        }
-    }
-
-    .logo-wrapper:hover img {
-        animation: grs-logo-spin 0.6s ease-in-out;
-    }
-
-    pluto-editor:has(pluto-cell.running, pluto-cell.queued)
-        .grs-header img {
-        animation: grs-logo-spin 0.3s linear infinite;
-    }
-
-    .grs-title {
-        font-size: 1.15rem;
-        font-weight: 400;
-        line-height: 1.2;
-    }
-
-    .docs-link {
-        margin-left: auto;
-        color: inherit;
-        transition: opacity 120ms ease;
-    }
-</style>
-""");
-end;
-
 # ╔═╡ 0187c445-f7a0-4eae-b55d-2bd955df2c2c
 begin
     logo_data = "data:image/png;base64," *
@@ -765,6 +865,7 @@ begin
     using Bonito
     using WGLMakie
     WGLMakie.activate!()
+    import CairoMakie
     using GRSApp: Trajectories, PageState, JSONEditor, DarkMode
 end;
 
@@ -787,6 +888,15 @@ dashboard_area(name, children...) = Layout.DOMElement(
 # ╔═╡ 2b6e0f41-8d59-4033-a4e7-19f5b308620d
 dashboard_area("header", app_header)
 
+# ╔═╡ b4f7c2d9-1e58-4a63-9c07-8d5e21f4a3b6
+dashboard_area("schedule-header", schedule_header)
+
+# ╔═╡ 4d802163-af7b-4255-a6a9-3b17d52a842f
+dashboard_area(
+    "network-header",
+    network_header
+)
+
 # ╔═╡ a2866674-5e4e-4738-b18e-90d122d2d161
 schedule_options = let
     entries(dir) = [
@@ -800,51 +910,6 @@ schedule_options = let
     )
 end;
 
-# ╔═╡ d4a916c8-7b52-49f6-a8e3-1c06d5b74f29
-schedule_control = @htl("""
-<span>
-$(@bind selected_schedule PlutoUI.Select([
-    schedule_options.examples; schedule_options.user
-]))
-<script>
-    const select = currentScript.parentElement.querySelector("select")
-    const split = $(length(schedule_options.examples))
-    const options = Array.from(select.options)
-    const chosen = select.value
-
-    const group = (label, members) => {
-        if (!members.length) return
-        const holder = document.createElement("optgroup")
-        holder.label = label
-        members.forEach(option => holder.appendChild(option))
-        select.appendChild(holder)
-    }
-
-    group("examples", options.slice(0, split))
-    group("user", options.slice(split))
-    select.value = chosen
-</script>
-</span>
-""");
-
-
-# ╔═╡ 7abbbe81-3d0b-4d94-a69f-32c66514687f
-schedule_header = @htl("""
-<div class="dashboard-header">
-<label class="dashboard-option">
-    <span>schedule:</span>
-    $(schedule_control)
-</label>
-<label class="dashboard-option">
-    <span>simulate:</span>
-    $(@bind run_simulation PlutoUI.Switch(default=false))
-</label>
-</div>
-""");
-
-# ╔═╡ b4f7c2d9-1e58-4a63-9c07-8d5e21f4a3b6
-dashboard_area("schedule-header", schedule_header)
-
 # ╔═╡ 8392f056-369c-45fb-9c00-719172e82616
 schedule_editor = @bind schedule_json JSONEditor(read(selected_schedule, String); height="800px");
 
@@ -854,6 +919,16 @@ autosave = if startswith(selected_schedule, schedule_dir) &&
         read(selected_schedule, String) != schedule_json
     write(selected_schedule, schedule_json)
 end;
+
+# ╔═╡ 50fb4e60-7911-4f68-bd4a-166be8d4d44b
+schedule_panel = Layout.DOMElement(
+	tag="section",
+	attributes=Dict("class" => "schedule-panel"),
+		children=[
+			schedule_editor,
+			schedule_feedback
+		]
+);
 
 # ╔═╡ 69993fb8-daca-4b61-a711-907009dbee24
 begin
@@ -904,21 +979,6 @@ end;
 # ╔═╡ b7e4c1a0-5d92-4f3e-8a61-2c9f0d7b4e83
 provenance_lines = isnothing(schedule!) ?
     Dict{String, Vector{String}}() : Vis.provenance(schedule!)
-
-# ╔═╡ cdbda6eb-b5b9-4e9e-bac0-f334c19ae28e
-schedule_feedback = @htl("""
-<div class="schedule-error">$(something(schedule_error, ""))</div>
-""")
-
-# ╔═╡ 50fb4e60-7911-4f68-bd4a-166be8d4d44b
-schedule_panel = Layout.DOMElement(
-	tag="section",
-	attributes=Dict("class" => "schedule-panel"),
-		children=[
-			schedule_editor,
-			schedule_feedback
-		]
-);
 
 # ╔═╡ e2b7f4a3-8c15-4d67-9e02-5fa31c7b8d46
 total_duration = isnothing(schedule!) ? 0.0 : let total = Ref(0.0)
@@ -1107,29 +1167,6 @@ network_description = let
     """)
 end;
 
-# ╔═╡ 0d5a9f31-8e46-4c02-b7d1-9a2f6c48e713
-network_header = @htl("""
-<div class="dashboard-header stacked">
-    <div class="dashboard-controls">
-        <label class="dashboard-option">
-            <span>model:</span>
-            $(model_control)
-        </label>
-        <label class="dashboard-option">
-            <span>shared species:</span>
-            $(shared_species_control)
-        </label>
-    </div>
-    $(network_description)
-</div>
-""");
-
-# ╔═╡ 4d802163-af7b-4255-a6a9-3b17d52a842f
-dashboard_area(
-    "network-header",
-    network_header
-)
-
 # ╔═╡ 8d2f6a39-1c4e-4b7a-9e05-6a3c8f2d1b74
 instant_marks = show_instants ?
     Trajectories.instants(simulation.sink; path=selected_path, channel=selected_channel) : []
@@ -1161,31 +1198,6 @@ phase_projection = if !isnothing(phase_snapshot)
         coloring=phase_coloring,
     )
 end
-
-# ╔═╡ 7f2b6c14-8a03-4d51-9e27-3b5c0a8f61d9
-phase_header = !(run_simulation && analysis == "phase") ? nothing : @htl("""
-<div class="dashboard-header">
-    <label class="dashboard-option">
-        <span>track:</span>
-        $(analysis_track_control)
-    </label>
-
-    <label class="dashboard-option">
-        $(phase_components_control)
-    </label>
-
-    <label class="dashboard-option">
-        <span>colour:</span>
-        $(phase_coloring_control)
-    </label>
-
-    $(isnothing(phase_projection) ? nothing : @htl("""
-    <span style="opacity: 0.5; font-size: 0.75rem;">
-        $(string(phase_projection.method))
-    </span>
-    """))
-</div>
-""");
 
 # ╔═╡ 5a2d84f7-1c39-4b68-8e70-9f3a52c1d704
 distribution_samples = if run_simulation && analysis == "distribution"
@@ -1230,6 +1242,98 @@ dark_mode_probe = @bind dark_mode DarkMode()
 
 # ╔═╡ 46e6e139-ddd4-4388-bf10-6ee496a1374a
 plot_theme = dark_mode ? theme_dark() : Theme()
+
+# ╔═╡ c93e1a8e-e1b3-400f-a28b-dd8020cff3b3
+function svg_of(render, size)
+    figure = with_theme(plot_theme; Lines = (; linecap = :round, joinstyle = :round)) do
+        render()
+    end
+    resize!(figure, size...)
+    path = tempname() * ".svg"
+    save(path, figure; backend = CairoMakie)
+    read(path, String)
+end
+
+# ╔═╡ cd0e7dcd-3dba-4fc1-bda4-fbaf10403c6b
+figure_export = if save_count > handled_saves[]
+    handled_saves[] = save_count
+    renders = Dict(
+        "trajectories.svg" => !run_simulation ? nothing : (() -> Trajectories.render(
+            trajectories;
+            tracks = selected_tracks,
+            selected_genes = visible_genes,
+            group_colors,
+            aggregate_mode,
+            connect_samples,
+            time_units,
+            instants = instant_marks,
+            hovered = Observable{Union{Nothing, String}}(nothing),
+            selection = Observable(""),
+        ), (900, 180 * max(1, length(selected_tracks)))),
+        "phase.svg" => isnothing(phase_projection) ? nothing : (() -> Trajectories.render(
+            phase_projection;
+            connect_samples,
+            time_units,
+            selection = Observable(""),
+            hovered = Observable{Union{Nothing, String}}(nothing),
+        ), (500, 450)),
+    )
+    files = Dict(name => svg_of(spec...) for (name, spec) in renders if !isnothing(spec))
+    @htl("""
+    <script>
+    const download = (name, text) => {
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([text], { type: "image/svg+xml" }));
+        link.download = name;
+        link.click();
+    };
+    for (const [name, text] of Object.entries($(files))) download(name, text);
+    const escape = text => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const measure = document.createElement("canvas").getContext("2d");
+    const parameterChips = cy => {
+        const chips = [];
+        cy.nodes(".reaction").forEach(node => {
+            const parameters = node.data("parameters") || [];
+            if (parameters.length === 0 || node.removed() || !node.visible() || node.hasClass("unmatched")) return;
+            const geneView = node.data("view") === "gene";
+            const fontSize = geneView ? 9 : 3;
+            const offset = geneView ? 10 : 2 / 3;
+            const zoom = cy.zoom();
+            const padX = 3 / zoom, padY = 1 / zoom, gap = 2 / zoom;
+            const height = fontSize * 1.3 + 2 * padY;
+            measure.font = "400 " + fontSize + "px Montserrat, sans-serif";
+            const widths = parameters.map(parameter => measure.measureText(parameter).width + 2 * padX);
+            const total = widths.reduce((sum, width) => sum + width, 0) + gap * (parameters.length - 1);
+            const position = node.position();
+            let x = position.x - total / 2;
+            const y = position.y - offset + 0.2 * height;
+            const opacity = node.hasClass("dimmed") ? 0.3 : 1;
+            parameters.forEach((parameter, index) => {
+                chips.push(
+                    '<g opacity="' + opacity + '">' +
+                    '<rect x="' + x + '" y="' + y + '" width="' + widths[index] + '" height="' + height +
+                    '" rx="' + 3 / zoom + '" fill="rgb(255,255,255)" fill-opacity="0.7"/>' +
+                    '<text x="' + (x + widths[index] / 2) + '" y="' + (y + height / 2) +
+                    '" font-family="Montserrat, sans-serif" font-size="' + fontSize +
+                    '" fill="#1f2937" text-anchor="middle" dominant-baseline="central">' + escape(parameter) + '</text></g>'
+                );
+                x += widths[index] + gap;
+            });
+        });
+        return chips.join("");
+    };
+    const network = [...document.querySelectorAll("div")].find(element => element._cyreg);
+    if (network) {
+        const cy = network._cyreg.cy;
+        const svg = cy.svg({ full: true, bg: "transparent" });
+        const transform = (svg.match(/<g transform="(translate\\([^)]*\\) scale\\([^)]*\\))">/) || [])[1];
+        const withChips = transform ?
+            svg.replace(/<\\/svg>\\s*\$/, '<g transform="' + transform + '">' + parameterChips(cy) + "</g></svg>") : svg;
+        download("network.svg", withChips);
+    }
+    </script>
+    """)
+end
 
 # ╔═╡ 9b1c47e3-5a82-4f07-b3e6-08d27f4a5169
 distribution_view =
@@ -1367,6 +1471,9 @@ dashboard_area(
 # ╠═b4f7c2d9-1e58-4a63-9c07-8d5e21f4a3b6
 # ╠═032084a8-991a-4eeb-a5e9-78110b2b7cbe
 # ╠═116c3c09-d5b1-4c86-8c08-c470df26099b
+# ╠═545c07b0-18ab-4425-90f2-ef1d6d8545c1
+# ╠═c93e1a8e-e1b3-400f-a28b-dd8020cff3b3
+# ╠═cd0e7dcd-3dba-4fc1-bda4-fbaf10403c6b
 # ╠═3c7f1052-9e6a-4144-b5f8-2a06c419731e
 # ╠═b7e4c1a0-5d92-4f3e-8a61-2c9f0d7b4e83
 # ╠═c8f5d2b1-6ea3-4045-9b72-3da10e8c5f94
@@ -1447,6 +1554,7 @@ dashboard_area(
 # ╠═9b1c47e3-5a82-4f07-b3e6-08d27f4a5169
 # ╟─35e4e15a-e1f7-42c1-8ded-5714234811c6
 # ╠═6a3d1f28-04bc-4e7a-9c15-8b2f70d6ae41
+# ╠═4471a68f-4d1e-4e77-862a-e5791c7d0ec8
 # ╠═a4bcea34-2ee9-48ee-bf1a-6d1fd6256c91
 # ╠═375349c2-33bb-45fb-b412-672c678b93b3
 # ╠═4a29ccba-5cdc-47e1-953c-5eee6d1edbe7
